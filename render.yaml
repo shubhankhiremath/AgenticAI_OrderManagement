@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: orderops-api
+    runtime: docker
+    plan: 2c-4g
+    region: singapore
+    dockerfilePath: ./Dockerfile.render
+    dockerContext: .
+    healthCheckPath: /health
+    numInstances: 1
+    disk:
+      name: orderops-data
+      mountPath: /data
+      sizeGB: 5
+    envVars:
+      - key: DATABASE_URL
+        value: sqlite:////data/olist.db
+      - key: CHROMA_PATH
+        value: /data/chroma
+      - key: HF_HOME
+        value: /data/huggingface
+      - key: GEMINI_API_KEY
+        sync: false

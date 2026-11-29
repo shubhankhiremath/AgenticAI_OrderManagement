@@ -1,11 +1,13 @@
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from backend.config import PROJECT_ROOT, get_settings
+from backend.config import PROJECT_ROOT
 from backend.database.import_data import import_dataset
-from backend.database.session import SessionLocal, configure_engine, init_db
+from backend.database.session import SessionLocal, configure_engine, make_engine
 
 SAMPLE_ORDER_IDS = [
     "e481f51cbdc54678b7cc49136f2d6af7",  # on-time delivered
@@ -22,7 +24,11 @@ def sample_db(tmp_path_factory):
     db_file = tmp_path_factory.mktemp("db") / "test.db"
     url = f"sqlite:///{db_file.as_posix()}"
     configure_engine(url)
-    import_dataset(dataset_dir=PROJECT_ROOT / "dataset", database_url=url, order_ids=SAMPLE_ORDER_IDS)
+    import_dataset(
+        dataset_dir=PROJECT_ROOT / "dataset",
+        database_url=url,
+        order_ids=SAMPLE_ORDER_IDS,
+    )
     configure_engine(url)
     yield url
 
@@ -30,8 +36,14 @@ def sample_db(tmp_path_factory):
 @pytest.fixture
 def db_session(sample_db) -> Session:
     configure_engine(sample_db)
-    session = SessionLocal()
+    from backend.database.session import SessionLocal as SL
+    session = SL()
     try:
+        rows = session.scalar(text("SELECT COUNT(*) FROM orders"))
+        assert rows == len(SAMPLE_ORDER_IDS), (
+            f"db_session is not the sample DB. Expected {len(SAMPLE_ORDER_IDS)} orders, got {rows}. "
+            "Engine/session was not configured correctly for tests."
+        )
         yield session
     finally:
         session.close()

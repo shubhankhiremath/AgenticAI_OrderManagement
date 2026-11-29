@@ -1,504 +1,462 @@
-# Agentic Order Management
+# OrderOps AI
 
-An end-to-end **agentic order-management assistant** built on the Brazilian E-Commerce
-Public Dataset by Olist. The assistant combines a **LangGraph** agent powered by Google
-**Gemini**, **RAG** over synthetic demo business policies (via **ChromaDB + Sentence
-Transformers**), and deterministic exception/dashboard analytics over a **SQLite** store.
-Both a **FastAPI REST API** and a self-contained **Jupyter Notebook** walkthrough are
-provided.
+OrderOps AI is an end-to-end demo project for exploring e-commerce order operations with AI. It combines a FastAPI backend, a React dashboard, a SQLite database loaded from Olist CSV files, a LangGraph-based agent, and a ChromaDB policy retrieval layer.
 
-> **Disclaimer:** Policy documents and exception rules in this project are *synthetic
-> demo business rules* for a portfolio demo. They are **not** official Olist policies.
-> Exception evaluations and eligibility answers should always be labelled as such.
+The app is designed to answer order-related questions, inspect order status and delivery timelines, evaluate demo exceptions, and create simulated support tickets using real order data plus synthetic policy documents.
 
----
+## Project purpose
 
-## Project Highlights
+This project helps demonstrate how a business-facing order assistant can:
 
-| Capability | How it works |
-|---|---|
-| 🧠 **LLM Agent** | LangGraph `StateGraph` with tool-calling Gemini; tool-node routing and memory checkpoints |
-| 🗂️ **Order tooling** | 10 SQLAlchemy-backed tools for order status, details, items, payments, delivery, reviews, customer orders, search, exception checks, and simulated support tickets |
-| 📚 **RAG for policies** | Local ChromaDB + `all-MiniLM-L6-v2` embeddings over 8 synthetic policy documents |
-| ⚠️ **Exception engine** | Deterministic rules flag DELIVERY_DELAY, SHIPPED_NOT_DELIVERED, PAYMENT_MISMATCH, APPROVAL_SLOW, etc. |
-| 📊 **Dashboard** | Aggregated order counts by status and exception totals |
-| 🌐 **REST API** | FastAPI with `/api/chat`, `/api/orders/*`, `/api/support-tickets`, `/api/dashboard` |
-| 📒 **Notebook demo** | `Agentic_Order_Management.ipynb` – step-by-step walkthrough with safe execution traces |
-| 🧪 **Tests** | Pytest suite covering DB init, row counts, tools, exception rules, and tickets |
+- query order details from a relational database
+- check delivery and payment exception rules
+- retrieve business policies through RAG
+- use a Gemini-powered agent to respond with tool-based reasoning
+- surface aggregated operational metrics in a frontend dashboard
 
----
+It is built as a portfolio-style application using real Olist public dataset tables and synthetic demo rules for policy and exception handling.
 
-## Repository Structure
+## Repository structure
 
-```
+```text
 Project_order_managment/
-├── Agentic_Order_Management.ipynb   # Self-contained end-to-end walkthrough
-├── requirements.txt                 # Python dependencies
-├── pytest.ini                       # pytest config
-├── .env.example                     # Env-var template (copy to .env)
-│
+├── .env.example
+├── .gitignore
+├── Agentic_Order_Management.ipynb
+├── README.md
+├── pytest.ini
+├── requirements.txt
 ├── backend/
-│   ├── main.py                      # FastAPI entrypoint (CORS + /health)
-│   ├── config.py                    # Pydantic Settings from .env
-│   ├── logging_setup.py             # Structured logger factory
-│   │
+│   ├── __init__.py
+│   ├── config.py
+│   ├── logging_setup.py
+│   ├── main.py
 │   ├── agent/
-│   │   ├── graph.py                 # LangGraph state graph, run_agent(), safe traces
-│   │   ├── llm.py                   # Gemini chat-model builder
-│   │   └── prompts.py               # System prompt with guardrails
-│   │
+│   │   ├── __init__.py
+│   │   ├── graph.py
+│   │   ├── llm.py
+│   │   └── prompts.py
 │   ├── api/
-│   │   └── routes.py                # /api/chat, /api/orders/{id}, /api/dashboard, ...
-│   │
+│   │   ├── __init__.py
+│   │   └── routes.py
 │   ├── database/
-│   │   ├── base.py                  # Declarative Base
-│   │   ├── models.py                # SQLAlchemy ORM models (Order, Customer, Ticket, ...)
-│   │   ├── session.py               # Engine / SessionLocal / init helpers
-│   │   └── import_data.py           # Repeatable CSV → SQLite import
-│   │
+│   │   ├── __init__.py
+│   │   ├── base.py
+│   │   ├── import_data.py
+│   │   ├── models.py
+│   │   └── session.py
 │   ├── rag/
-│   │   ├── ingest.py                # Markdown chunking + ChromaDB upsert
-│   │   └── retriever.py             # search_business_policies_tool + retrieve_policies()
-│   │
+│   │   ├── __init__.py
+│   │   ├── ingest.py
+│   │   └── retriever.py
 │   ├── schemas/
-│   │   └── api.py                   # Pydantic schemas for REST requests / responses
-│   │
+│   │   ├── __init__.py
+│   │   └── api.py
 │   ├── services/
-│   │   ├── order_service.py         # All order/customer/payment/review queries
-│   │   ├── exception_service.py     # Deterministic demo exception rules
-│   │   ├── ticket_service.py        # Simulated local support tickets
-│   │   └── dashboard_service.py     # Aggregated dashboard metrics
-│   │
+│   │   ├── __init__.py
+│   │   ├── dashboard_service.py
+│   │   ├── exception_service.py
+│   │   ├── order_service.py
+│   │   └── ticket_service.py
 │   └── tools/
-│       └── order_tools.py           # 11 LangChain tools + ORDER_TOOLS registry
-│
-├── dataset/                         # Olist CSV files (9 CSVs)
-├── knowledge_base/                  # Synthetic demo policy markdown docs
-│   ├── shipping_policy.md
-│   ├── return_policy.md
-│   ├── refund_policy.md
+│       ├── __init__.py
+│       └── order_tools.py
+├── data/
+│   └── chroma/
+├── dataset/
+│   ├── olist_customers_dataset.csv
+│   ├── olist_geolocation_dataset.csv
+│   ├── olist_order_items_dataset.csv
+│   ├── olist_order_payments_dataset.csv
+│   ├── olist_order_reviews_dataset.csv
+│   ├── olist_orders_dataset.csv
+│   ├── olist_products_dataset.csv
+│   ├── olist_sellers_dataset.csv
+│   ├── product_category_name_translation.csv
+│   └── ...
+├── docs/
+│   └── dataset_analysis.md
+├── frontend/
+│   ├── index.html
+│   ├── package.json
+│   ├── postcss.config.js
+│   ├── tailwind.config.js
+│   ├── tsconfig.json
+│   ├── tsconfig.app.json
+│   ├── tsconfig.node.json
+│   ├── vite.config.ts
+│   ├── public/
+│   └── src/
+│       ├── App.tsx
+│       ├── index.css
+│       ├── main.tsx
+│       ├── api/
+│       │   ├── client.ts
+│       │   └── types.ts
+│       ├── components/
+│       │   ├── AppLayout.tsx
+│       │   └── ui/
+│       │       └── Icons.tsx
+│       ├── lib/
+│       │   ├── constants.ts
+│       │   └── format.ts
+│       └── pages/
+│           ├── AssistantPage.tsx
+│           ├── DashboardPage.tsx
+│           ├── ExceptionsPage.tsx
+│           ├── NotFoundPage.tsx
+│           ├── OrdersPage.tsx
+│           ├── PoliciesPage.tsx
+│           └── SupportPage.tsx
+├── knowledge_base/
 │   ├── cancellation_policy.md
-│   ├── payment_policy.md
 │   ├── customer_support_policy.md
 │   ├── delivery_sla.md
-│   └── exception_handling.md
-│
+│   ├── exception_handling.md
+│   ├── payment_policy.md
+│   ├── refund_policy.md
+│   ├── return_policy.md
+│   └── shipping_policy.md
 ├── tests/
-│   ├── conftest.py                  # Sample-order DB fixtures
+│   ├── __init__.py
+│   ├── conftest.py
 │   └── test_database_and_tools.py
-│
-└── docs/
-    └── dataset_analysis.md
+└── _build_notebook.py
 ```
 
----
+## How the application works
 
-## Tech Stack
+### 1. Data and database layer
 
-| Layer | Library |
-|---|---|
-| Runtime | Python 3.11+ |
-| API | **FastAPI** + Uvicorn |
-| ORM | **SQLAlchemy 2.x** |
-| Database | **SQLite** (file at `data/olist.db`) |
-| LLM | **Google Gemini** via `langchain-google-genai` |
-| Agent framework | **LangChain Core** + **LangGraph** (StateGraph, ToolNode, MemorySaver) |
-| Vector store | **ChromaDB** (persistent, `data/chroma`) |
-| Embeddings (local) | **Sentence-Transformers** `all-MiniLM-L6-v2` |
-| Data | **Pandas** (CSV ingestion) |
-| Validation / config | **Pydantic v2** + `pydantic-settings` + `python-dotenv` |
-| Testing | **pytest** |
+The project loads Olist CSV files into a local SQLite database using SQLAlchemy.
 
----
+Key pieces:
 
-## Installation
+- `backend/database/models.py` defines the schema for customers, products, sellers, orders, items, payments, reviews, and support tickets.
+- `backend/database/import_data.py` verifies required CSV files, validates columns, and imports records into SQLite.
+- `backend/database/session.py` sets up the engine and database session.
 
-### 1. Prerequisites
+This gives the app a relational source of truth for order questions and operational analytics.
 
-- **Python 3.11** or newer
-- A **Google AI Studio** API key with Gemini access (see `.env.example`)
-- The Olist dataset already placed under `dataset/` (the 9 CSVs are included in the repo)
+### 2. Service layer
 
-### 2. Clone / navigate
+The backend services wrap the database queries and business rules:
+
+- `backend/services/order_service.py` handles order lookups, customer searches, delivery data, item details, payments, and reviews.
+- `backend/services/exception_service.py` evaluates demo exception rules such as delayed delivery or mismatched payment totals.
+- `backend/services/ticket_service.py` creates simulated support tickets stored in the database.
+- `backend/services/dashboard_service.py` aggregates status and exception metrics for the UI.
+
+### 3. AI agent and tools
+
+The agent layer is built with LangChain and LangGraph.
+
+- `backend/agent/graph.py` creates the state graph and runs the conversation loop.
+- `backend/agent/llm.py` builds the Gemini model.
+- `backend/agent/prompts.py` defines the system prompt and guardrails for the assistant.
+
+The assistant uses a tool-calling workflow with a set of order and policy tools defined in `backend/tools/order_tools.py`.
+
+The implemented tools include:
+
+- `get_order_status`
+- `get_order_details`
+- `get_customer_orders`
+- `search_order_by_customer`
+- `get_order_items`
+- `get_payment_details`
+- `get_delivery_information`
+- `check_delivery_exception`
+- `get_order_reviews`
+- `create_support_ticket`
+- `search_business_policies`
+
+These tools let the agent use real data instead of guessing.
+
+### 4. RAG layer
+
+The project also includes a retrieval layer over business policy documents.
+
+- `backend/rag/ingest.py` loads markdown files from `knowledge_base/` and stores chunked documents in ChromaDB.
+- `backend/rag/retriever.py` searches the local vector store and returns relevant policy chunks.
+
+The policy files are demo documents such as:
+
+- `shipping_policy.md`
+- `delivery_sla.md`
+- `return_policy.md`
+- `refund_policy.md`
+- `cancellation_policy.md`
+- `payment_policy.md`
+- `exception_handling.md`
+- `customer_support_policy.md`
+
+These are synthetic demo rules and not official Olist policies.
+
+### 5. API layer
+
+The FastAPI backend exposes REST endpoints through `backend/api/routes.py` and the app entry point in `backend/main.py`.
+
+Main routes include:
+
+- `GET /health`
+- `POST /api/chat`
+- `GET /api/orders/{order_id}`
+- `GET /api/orders/{order_id}/status`
+- `GET /api/orders/{order_id}/items`
+- `GET /api/orders/{order_id}/exceptions`
+- `POST /api/support-tickets`
+- `GET /api/dashboard`
+
+These endpoints support both direct programmatic use and the React frontend.
+
+### 6. Frontend layer
+
+The frontend is a Vite + React app configured in `frontend/`.
+
+Routes in `frontend/src/App.tsx` include:
+
+- `/` — dashboard overview
+- `/assistant` — AI assistant page
+- `/orders` — order search and details
+- `/exceptions` — exception overview
+- `/policies` — policy retrieval view
+- `/support` — support-ticket flow
+
+The dashboard uses the backend `/api/dashboard` endpoint to display totals and status summaries.
+
+## Main technologies
+
+The project uses the following stack:
+
+- Python
+- FastAPI
+- SQLAlchemy
+- SQLite
+- LangChain
+- LangGraph
+- Google Gemini
+- ChromaDB
+- Sentence Transformers
+- React
+- Vite
+- TypeScript
+- Pandas
+- Pytest
+
+## Setup and run
+
+### Deploy API on Render and frontend on Netlify
+
+Commit and push the project to GitHub first. This repository includes
+[render.yaml](./render.yaml) for the API and [netlify.toml](./netlify.toml) for
+the frontend.
+
+#### 1. Deploy the backend to Render
+
+1. In Render, choose **New → Blueprint**, connect this repository, and apply the
+   blueprint. It builds the API with `Dockerfile.render`; the container runs
+   `python -m backend.prepare_deployment` before starting Uvicorn on Render's
+   `PORT`.
+2. Enter a new `GEMINI_API_KEY` when prompted. Keep the key only in Render's
+   environment settings, never in the frontend or Git.
+3. The blueprint configures a single `2 CPU / 4 GB` web instance and a 5 GB
+   persistent disk at `/data`. A paid Render plan is required for a persistent
+   disk. Keep one instance: SQLite, ChromaDB, and conversation memory are local
+   to it.
+4. Wait for the first deployment to finish. First startup imports the dataset
+   and downloads/builds the policy embedding model; check Render logs if it is
+   still initializing. Copy the service URL, for example
+   `https://orderops-api.onrender.com`.
+
+The backend health check is `https://YOUR-RENDER-SERVICE.onrender.com/health`.
+The generated API docs are available at `/docs`.
+
+#### 2. Deploy the frontend to Netlify
+
+1. In Netlify, choose **Add new site → Import an existing project** and connect
+   the same GitHub repository. Netlify reads `netlify.toml`; its build settings
+   are base directory `frontend`, command `npm run build`, and publish directory
+   `dist`.
+2. In the Netlify site environment variables, add:
+
+   ```text
+   VITE_API_URL=https://YOUR-RENDER-SERVICE.onrender.com
+   ```
+
+   Use the real Render URL with no trailing slash. This URL is public and is
+   not a secret. Trigger a new Netlify deploy after adding or changing it.
+3. Copy the deployed Netlify site URL, such as
+   `https://your-orderops-site.netlify.app`.
+
+#### 3. Connect CORS and verify
+
+In the Render service's environment settings, set `FRONTEND_URL` to the exact
+Netlify origin (scheme included, no path), for example
+`https://your-orderops-site.netlify.app`. If you also use a custom frontend
+domain, add it to `CORS_ORIGINS` as a comma-separated origin. Save the settings
+and redeploy/restart the Render service.
+
+Then open the Netlify URL and test the dashboard, order search, policy page, and
+assistant. A useful sample order ID is
+`e481f51cbdc54678b7cc49136f2d6af7`. The backend health endpoint should return
+`{"status":"ok"}`. If browser requests fail, verify the Render `FRONTEND_URL`
+matches the Netlify origin exactly and that Netlify's `VITE_API_URL` has no
+trailing slash.
+
+This prototype intentionally has no authentication. Its API and simulated
+support-ticket creation are public, and chat requests can consume your Gemini
+quota. Keep it on sample data, set a Gemini usage limit, and revoke any API key
+that was previously exposed.
+
+### Prototype deployment with Docker
+
+This image serves the production React frontend and FastAPI backend from the same
+origin. The prototype intentionally has no login or authorization. Anyone who can
+reach it can view the sample Olist data, use the Gemini assistant (if configured),
+and create simulated support tickets. Do not connect it to live customer or order
+data, and set a Gemini usage budget before exposing it publicly.
+
+1. Install Docker Desktop (or Docker Engine with Compose).
+2. Create the local environment file and add your own Gemini key:
+
+   ```powershell
+   Copy-Item .env.example .env
+   ```
+
+3. Build and start the app:
+
+   ```powershell
+   docker compose up --build
+   ```
+
+4. Open [http://localhost:8000](http://localhost:8000). The API health check is
+   available at [http://localhost:8000/health](http://localhost:8000/health).
+
+On first start, the container imports the included CSV dataset and builds the
+policy search index. This can take several minutes and needs internet access to
+download the sentence-transformer model. Subsequent starts reuse the `orderops-data`
+volume. Keep this volume mounted at `/data` on a hosting provider; it contains the
+SQLite database, policy index, and model cache. The prototype is designed for one
+app instance because its SQLite data and conversation memory are local to that
+instance. The image includes machine-learning dependencies and the sample dataset;
+choose a host with enough memory and disk for the initial import and model setup.
+
+For a container hosting platform, deploy this repository using its Docker
+deployment option, provide `GEMINI_API_KEY` as a secret environment variable,
+mount persistent storage at `/data`, and let the platform provide `PORT`. Keep
+the app at one instance. If the Gemini key is omitted, the dashboard and order
+lookup still work, but AI chat will not.
+
+### Local development
+
+### 1. Create a virtual environment
 
 ```bash
-cd Project_order_managment
+python -m venv .venv
 ```
 
-### 3. Create a virtual environment
+On Windows PowerShell:
 
-**Windows (PowerShell):**
 ```powershell
-python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 ```
 
-**macOS / Linux (Bash):**
+On macOS/Linux:
+
 ```bash
-python3 -m venv .venv
 source .venv/bin/activate
 ```
 
-### 4. Install dependencies
+### 2. Install Python dependencies
 
 ```bash
-pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-> ⏱️ First-time note: `sentence-transformers` and `tf-keras` are large. Subsequent
-> imports will use a cached model; the initial embedding-model download runs on the
-> first RAG call.
+### 3. Configure environment variables
 
-### 5. Configure the environment
-
-Copy the template and set **your own** `GEMINI_API_KEY`:
+Copy the example file and add a valid Gemini API key:
 
 ```bash
-# copy template
-cp .env.example .env
+copy .env.example .env
 ```
 
-Edit `.env` with your real key:
+Then update `.env` with your key and any required values.
 
-```dotenv
-# .env
-GEMINI_API_KEY=your_real_google_gemini_api_key_here
-GEMINI_MODEL=gemini-2.5-flash
-
-# Optional overrides (defaults shown):
-# DATABASE_URL=sqlite:///./data/olist.db
-# CHROMA_PATH=./data/chroma
-# DATASET_DIR=./dataset
-# KNOWLEDGE_BASE_DIR=./knowledge_base
-# DATASET_AS_OF_DATE=2018-10-17
-# LONG_DELIVERY_DAYS=30
-# AGENT_RECURSION_LIMIT=12
-# LOG_LEVEL=INFO
-```
-
-> 🔐 **Security rule:** Never commit `.env` or print keys to logs / notebooks. The
-> `.gitignore` already excludes `.env`, `.venv/`, `data/`, and `*.db`.
-
-### 6. Initialize the SQLite database (Olist import)
+### 4. Load the dataset into SQLite
 
 ```bash
 python -m backend.database.import_data
 ```
 
-This:
-1. Validates that all 9 required Olist CSVs exist in `dataset/` with correct columns.
-2. Drops & recreates tables (idempotent).
-3. Loads ~99k orders, ~112k items, ~100k payments, ~100k reviews, etc.
-4. Prints row counts per table.
+This validates the Olist CSV files and imports the tables used by the application.
 
-**Partial / dev import** (faster): pass `order_ids` programatically via
-`backend.database.import_data.import_dataset(order_ids=[...])`.
-
-### 7. Ingest the policy knowledge base (RAG)
+### 5. Ingest knowledge base files
 
 ```bash
 python -m backend.rag.ingest
 ```
 
-This:
-1. Reads every `*.md` file in `knowledge_base/`.
-2. Chunks each doc (`chunk_size=700`, `overlap=80`).
-3. Embeds chunks locally with `all-MiniLM-L6-v2`.
-4. Persists a ChromaDB collection `demo_policies` under `data/chroma/`.
+This creates the local ChromaDB vector store for policy retrieval.
 
-### 8. Run the smoke tests
-
-```bash
-pytest
-```
-
-Tests use a small subset of real order IDs to validate the database schema, tool
-semantics, exception-detection logic, and ticket creation (see
-`tests/conftest.py` and `tests/test_database_and_tools.py`).
-
----
-
-## Running the Application
-
-### Start the FastAPI server
+### 6. Start the backend
 
 ```bash
 uvicorn backend.main:app --host 0.0.0.0 --port 8000 --reload
 ```
 
-- **Health check:** http://localhost:8000/health → `{"status":"ok"}`
-- **Swagger UI:**   http://localhost:8000/docs
-- **ReDoc:**        http://localhost:8000/redoc
-
-### REST API Endpoints
-
-| Method | Path | Description |
-|---|---|---|
-| `POST` | `/api/chat` | Run the agent; returns reply + safe trace (tools/sources/actions). Pass `{ message, session_id? }`. |
-| `GET`  | `/api/orders/{order_id}` | Full order details (customer, items, payments, reviews). |
-| `GET`  | `/api/orders/{order_id}/status` | Current status + key dates. |
-| `GET`  | `/api/orders/{order_id}/items` | Products / sellers / freight on the order. |
-| `GET`  | `/api/orders/{order_id}/exceptions` | Run deterministic demo exception rules. |
-| `POST` | `/api/support-tickets` | Create a simulated local ticket: `{ order_id, issue, description }`. |
-| `GET`  | `/api/dashboard` | Aggregated portfolio metrics (totals, by-status, exception count). |
-
-**Examples** (HTTPie / curl):
+### 7. Start the frontend
 
 ```bash
-# Ask the agent about an order
-curl -X POST http://localhost:8000/api/chat \
-  -H 'Content-Type: application/json' \
-  -d '{ "message": "What is the status of order e481f51cbdc54678b7cc49136f2d6af7 and was it delivered on time?", "session_id": "demo-1" }'
-
-# Check exceptions on a known-late order
-curl http://localhost:8000/api/orders/203096f03d82e0dffbc41ebc2e2bcfb7/exceptions
-
-# Dashboard
-curl http://localhost:8000/api/dashboard
+cd frontend
+npm install
+npm run dev
 ```
 
----
+The Vite dev server proxies API requests to `http://localhost:8000`.
 
-## Jupyter Notebook Demo
+## Configuration
 
-`Agentic_Order_Management.ipynb` is the **canonical end-to-end walkthrough**. It:
+Project settings are defined in `backend/config.py` and loaded from `.env`.
 
-1. Loads `.env` and configures logging.
-2. (Optional.) Re-imports the Olist dataset into SQLite.
-3. Ingests the knowledge-base markdown docs into ChromaDB.
-4. **Smoke-tests every tool directly** (no LLM) against real order IDs.
-5. Runs the Gemini-powered **LangGraph agent** on representative scenarios:
-   - Order status + delivery timeline
-   - Delivery exception detection (late orders)
-   - Policy-based RAG (returns, refunds, cancellation, SLA)
-   - Multi-step: combine exception + policy to answer eligibility
-   - Create a simulated support ticket
-6. Prints **safe execution traces** (tools used, sources, actions taken) without
-   exposing internal chain-of-thought.
+Important settings include:
 
-### Running the notebook
-
-```bash
-jupyter lab Agentic_Order_Management.ipynb
-# or
-jupyter notebook Agentic_Order_Management.ipynb
-```
-
-### Troubleshooting the notebook
-
-If you hit `ImportError: cannot import name 'search_business_policies_tool' from 'backend.tools.order_tools'`
-*after* pulling source changes, the Jupyter kernel has stale module objects cached. Fix it
-with either:
-
-- **Preferred (quick):** Re-run the "Force-reload backend modules" preamble cell at the
-  top of the smoke-test section (it evicts every `backend.*` module from `sys.modules`).
-- **Full reset:** Kernel → **Restart Kernel and Run All Cells**.
-
----
-
-## Agent & Tools Deep-Dive
-
-### Architecture (LangGraph)
-
-```
-START → agent (Gemini w/ bound tools)
-              │
-     ┌── tools_condition ──┐
-     │                     │
-     ▼                     ▼
-  ToolNode               END
-  (executes any called
-   tool, records trace)
-     │
-     └─────► agent (loop until END)
-```
-
-- `StateGraph` state key is `messages: Annotated[list, add_messages]`.
-- Checkpointing via `MemorySaver` → multi-turn sessions are keyed by `thread_id`.
-- `AGENT_RECURSION_LIMIT` (default `12`) caps tool loops.
-
-### 11 Tools (ORDER_TOOLS registry)
-
-All tools return JSON-serialized strings for LLM-friendly consumption.
-
-| Tool Name | Purpose |
-|---|---|
-| `get_order_status` | Status + purchase/approval/carrier/delivery/estimated dates |
-| `get_order_details` | Full compound view: customer + items + payments + reviews |
-| `get_customer_orders` | List orders by `customer_id` or `customer_unique_id` |
-| `search_order_by_customer` | Lightweight order IDs + statuses for a customer |
-| `get_order_items` | Products, sellers, prices, freight, shipping limits |
-| `get_payment_details` | Payment type, installments, total, per-seq breakdown |
-| `get_delivery_information` | Full delivery timeline only |
-| `check_delivery_exception` | Run deterministic demo exception rules on the order |
-| `get_order_reviews` | Review scores + comment title / message |
-| `create_support_ticket` | Simulated local ticket (writes to `support_tickets` table) |
-| `search_business_policies` | RAG over synthetic policy markdown; returns chunks + sources |
-
-Each tool call is recorded to a thread-local trace bucket (see
-`backend/tools/order_tools.py` — `reset_trace / get_trace / _record`). The
-`run_agent()` wrapper returns a *safe* trace that surfaces only `tools_used`,
-`sources`, and `actions` — **never chain-of-thought**.
-
-### System-prompt guardrails
-
-The prompt in `backend/agent/prompts.py` enforces:
-
-- Always use tools for order facts; **never invent IDs/dates/product names**.
-- Exception results = deterministic demo rules, not official policy.
-- Policy Q&A *requires* RAG. If retrieval returns empty, say so instead of inventing a rule.
-- Combine exception + policy for return/refund/cancel eligibility questions.
-- No real money movement — tickets are simulated / local only.
-- Do not reveal hidden chain-of-thought.
-
-### Exception Engine (deterministic demo rules)
-
-Implemented in `backend/services/exception_service.py`. Evaluates each order against
-an as-of date (`DATASET_AS_OF_DATE=2018-10-17` by default — matches the dataset's
-last-modified historical day).
-
-Rules include:
-- **DELIVERY_DELAY** – actual delivery > estimated delivery. Severity HIGH if ≥ 7 d.
-- **MISSING_DELIVERY_INFO** – status=delivered but timestamp absent.
-- **SHIPPED_NOT_DELIVERED** – status=shipped, estimated date has passed, no delivery.
-- **IN_TRANSIT** – shipped + carrier scan present but not yet delivered beyond threshold.
-- **APPROVAL_SLOW** – purchase → approval took ≥ 3 days.
-- **PAYMENT_MISMATCH** – Σ(payments) differs from Σ(items+freight) by > 5%.
-- **LONG_STILL_DELIVERING** – purchase-to-as-of exceeds `LONG_DELIVERY_DAYS` (30 d)
-  and order is not delivered / cancelled.
-
-A top-level `exception_type / severity` summary is produced from the ranked list.
-
----
-
-## RAG Knowledge Base
-
-ChromaDB collection: `demo_policies` | Embeddings: `sentence-transformers/all-MiniLM-L6-v2` (local, CPU OK)
-
-8 synthetic policy documents in `knowledge_base/`:
-
-| File | Topics |
-|---|---|
-| `shipping_policy.md` | Processing window, carrier types, cutoffs, expedited rules |
-| `delivery_sla.md` | State-level SLA, rural surcharges, estimated-vs-guaranteed |
-| `return_policy.md` | 30-day post-delivery eligibility, non-returnable categories |
-| `refund_policy.md` | Refund vs store credit, original-payment-method rules, timelines |
-| `cancellation_policy.md` | Cancel windows (pre-approval, pre-shipment, post-shipment exceptions) |
-| `payment_policy.md` | Accepted methods, installment rules, boleto deadlines |
-| `exception_handling.md` | Delay → auto-compensation grid, chargeback handling |
-| `customer_support_policy.md` | Channel SLAs (email 24h, chat 15 min), escalation tiers |
-
-All content is **synthetic demo rules** for the portfolio demo.
-
----
-
-## Configuration Reference
-
-All settings live in `backend/config.py` (Pydantic Settings), sourced from `.env`.
-
-| Env Var | Default | Meaning |
-|---|---|---|
-| `GEMINI_API_KEY` | `""` | **(Required.)** Google AI Studio API key. |
-| `GEMINI_MODEL` | `gemini-2.5-flash` | Gemini model variant to use. |
-| `DATABASE_URL` | `sqlite:///{PROJECT_ROOT}/data/olist.db` | SQLAlchemy DB URL. |
-| `CHROMA_PATH` | `{PROJECT_ROOT}/data/chroma` | ChromaDB persist directory. |
-| `DATASET_DIR` | `{PROJECT_ROOT}/dataset` | Location of Olist CSVs. |
-| `KNOWLEDGE_BASE_DIR` | `{PROJECT_ROOT}/knowledge_base` | Policy markdowns for RAG. |
-| `DATASET_AS_OF_DATE` | `2018-10-17` | Historical "today" used by exception rules. |
-| `LONG_DELIVERY_DAYS` | `30` | Threshold for the LONG_STILL_DELIVERING exception. |
-| `AGENT_RECURSION_LIMIT` | `12` | Max tool-call loop iterations per graph run. |
-| `LOG_LEVEL` | `INFO` | One of `DEBUG`, `INFO`, `WARNING`, `ERROR`. |
-
----
+- `GEMINI_API_KEY`
+- `GEMINI_MODEL`
+- `DATABASE_URL`
+- `CHROMA_PATH`
+- `DATASET_DIR`
+- `KNOWLEDGE_BASE_DIR`
+- `DATASET_AS_OF_DATE`
+- `LONG_DELIVERY_DAYS`
+- `AGENT_RECURSION_LIMIT`
+- `LOG_LEVEL`
 
 ## Testing
 
+The project includes a pytest suite in `tests/`.
+
+Run it with:
+
 ```bash
-pytest -v
+pytest
 ```
 
-Coverage (see `tests/test_database_and_tools.py`):
-- `test_database_initialization` – schema tables are created.
-- `test_data_loading_row_counts` – sample order rows match fixture count.
-- `test_order_status` – lookup returns delivered status for a known order.
-- `test_order_lookup_missing` – unknown IDs cleanly return `found=False`.
-- `test_order_details_and_items` – compound details join correctly.
-- `test_late_delivery_exception` – flags a known late delivery correctly.
-- `test_on_time_delivered_no_delay_exception` – on-time orders do *not* flag DELIVERY_DELAY.
-- `test_shipped_exception` – shipped-but-not-delivered orders raise SHIPPED_NOT_DELIVERED / IN_TRANSIT.
+The tests cover database setup, imported row counts, order queries, exception logic, and ticket creation behavior.
 
-Add new tests under `tests/`; `pytest.ini` sets `pythonpath=.` and `testpaths=tests`.
+## Notebook walkthrough
 
----
+The repository includes `Agentic_Order_Management.ipynb`, which is a notebook walkthrough for:
 
-## Common Recipes
+- loading the Olist dataset
+- configuring the environment
+- ingesting policy documents
+- testing backend tools directly
+- running the AI agent on demo scenarios
 
-### 1. Run a one-off agent query from the shell
+## Notes
 
-```python
-from backend.agent.graph import run_agent
+This project is a demo application for teaching and prototyping an order operations assistant. It uses real Olist order data and synthetic business policy documents for demonstration purposes.
 
-result = run_agent(
-    "Order 203096f03d82e0dffbc41ebc2e2bcfb7 — is it eligible for a refund under the demo return policy?",
-    session_id="shell-demo"
-)
-print("REPLY:", result["response"])
-print("TOOLS:", [t["tool"] for t in result["tools_used"]])
-print("SOURCES:", result["sources"])
-```
-
-### 2. Invoke a tool directly (no LLM)
-
-```python
-from backend.tools.order_tools import (
-    get_order_status_tool,
-    check_delivery_exception_tool,
-    search_business_policies_tool as policy_tool,
-)
-
-print(get_order_status_tool.invoke({"order_id": "e481f51cbdc54678b7cc49136f2d6af7"}))
-print(check_delivery_exception_tool.invoke({"order_id": "203096f03d82e0dffbc41ebc2e2bcfb7"}))
-print(policy_tool.invoke({"query": "return eligibility window after delivery"}))
-```
-
-### 3. Re-initialize everything from scratch
-
-```powershell
-# Windows PowerShell
-Remove-Item -Recurse -Force data -ErrorAction SilentlyContinue
-python -m backend.database.import_data
-python -m backend.rag.ingest
-```
-
-### 4. Example order IDs to try
-
-| Order ID | Known Trait |
-|---|---|
-| `e481f51cbdc54678b7cc49136f2d6af7` | Delivered on time, standard flow |
-| `203096f03d82e0dffbc41ebc2e2bcfb7` | DELIVERY_DELAY exception (late delivery) |
-| `ee64d42b8cf066f35eac1cf57de1aa85` | SHIPPED_NOT_DELIVERED / IN_TRANSIT exception |
-
----
-
-## Troubleshooting
-
-| Symptom | Fix |
-|---|---|
-| `RuntimeError: GEMINI_API_KEY is not configured` | Double-check `.env` is at the repo root and contains a valid key. `config.py` auto-loads `.env` via `SettingsConfigDict`. |
-| `ModuleNotFoundError: No module named 'langchain_core'` | Activate the venv (`.venv\Scripts\Activate.ps1` / `source .venv/bin/activate`) before running. |
-| `ImportError: cannot import name 'search_business_policies_tool'` | 1) ensure the code is up to date; 2) run the reload-preamble cell or restart the Jupyter kernel. |
-| `Policy knowledge base is empty. Run RAG ingestion first.` | Run `python -m backend.rag.ingest`. |
-| ChromaDB `sqlite3`-related errors on Windows | Ensure the venv uses the Python.org or official Windows distribution (not a stripped Store build). |
-| Slow first RAG call | Normal: `all-MiniLM-L6-v2` is downloaded once and cached. |
-| Test failures | Ensure SQLite DB was imported (step 6). The tests use a dedicated in-memory/`tmp_path` DB via fixtures in `conftest.py`. |
-
----
-
-## License / Data Credits
-
-- Olist Brazilian E-Commerce Public Dataset — used here under its public release terms
-  (originally published on Kaggle by Olist). This project is a portfolio demo and is not
-  affiliated with or endorsed by Olist.
-- Policy documents bundled in `knowledge_base/` are synthetic demo rules, not Olist
-  policies.
+It is not a production billing, payment, or customer-support system, and the policy and exception logic should be treated as demo behavior rather than official business rules. The deployment intentionally has no authentication and is not suitable for confidential or live customer data.

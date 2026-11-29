@@ -1,0 +1,27 @@
+services:
+  app:
+    build: .
+    env_file:
+      - .env
+    environment:
+      PORT: "8000"
+      DATABASE_URL: sqlite:////data/olist.db
+      CHROMA_PATH: /data/chroma
+      HF_HOME: /data/huggingface
+    ports:
+      - "8000:8000"
+    volumes:
+      - orderops-data:/data
+    restart: unless-stopped
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  orderops-data:

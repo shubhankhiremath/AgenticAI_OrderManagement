@@ -24,6 +24,25 @@ class Settings(BaseSettings):
     long_delivery_days: int = 30
     agent_recursion_limit: int = 12
     log_level: str = "INFO"
+    # Frontend/CORS configuration. Space- or comma-separated list; FRONTEND_URL is
+    # always appended.
+    frontend_url: str = ""
+    cors_origins: str = ""
+
+    def cors_allow_origins(self) -> list[str]:
+        defaults = {"http://localhost:5173", "http://127.0.0.1:5173"}
+        parts: list[str] = []
+        if self.cors_origins:
+            parts.extend(
+                [s.strip() for s in self.cors_origins.replace(",", " ").split() if s.strip()]
+            )
+        if self.frontend_url:
+            parts.append(self.frontend_url.strip())
+        merged = set(defaults)
+        for p in parts:
+            # strip trailing slash so N proxied-origin formats all work
+            merged.add(p.rstrip("/"))
+        return sorted(merged)
 
 
 @lru_cache

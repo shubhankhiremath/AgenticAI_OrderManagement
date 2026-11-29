@@ -1,7 +1,7 @@
 from sqlalchemy import inspect, text
 
 from backend.database.models import Order, SupportTicket
-from backend.database.session import configure_engine, engine, init_db
+from backend.database.session import configure_engine, engine, get_session, init_db
 from backend.services.exception_service import evaluate_order_exceptions
 from backend.services.order_service import (
     get_order_details,
@@ -29,6 +29,33 @@ def test_database_initialization(tmp_path):
         "support_tickets",
     ]:
         assert table in names
+
+
+def test_session_dependency_uses_configured_engine(sample_db):
+    session_generator = get_session()
+    session = next(session_generator)
+    try:
+        assert session.scalar(text("SELECT COUNT(*) FROM orders")) == len(SAMPLE_ORDER_IDS)
+    finally:
+        session_generator.close()
+
+
+def test_dashboard_api_uses_configured_session(db_session):
+    from fastapi.testclient import TestClient
+
+    from backend.main import app
+
+    def override_session():
+        yield db_session
+
+    app.dependency_overrides[get_session] = override_session
+    try:
+        with TestClient(app) as client:
+            response = client.get("/api/dashboard")
+        assert response.status_code == 200
+        assert response.json()["total_orders"] == len(SAMPLE_ORDER_IDS)
+    finally:
+        app.dependency_overrides.pop(get_session, None)
 
 
 def test_data_loading_row_counts(db_session):
