@@ -175,10 +175,13 @@ These tools let the agent use real data instead of guessing.
 
 ### 4. RAG layer
 
-The project also includes a retrieval layer over business policy documents.
+The project includes a retrieval layer over business policy documents.
 
 - `backend/rag/ingest.py` loads markdown files from `knowledge_base/` and stores chunked documents in ChromaDB.
-- `backend/rag/retriever.py` searches the local vector store and returns relevant policy chunks.
+- `backend/rag/retriever.py` selects the configured retrieval strategy.
+- Local development and the full Docker setup use ChromaDB with Sentence Transformers.
+- Render Free sets `POLICY_RETRIEVER=keyword` to use lightweight lexical matching
+  and avoid downloading/running a local embedding model.
 
 The policy files are demo documents such as:
 
@@ -254,23 +257,24 @@ the frontend.
 
 #### 1. Deploy the backend to Render
 
-1. In Render, choose **New → Blueprint**, connect this repository, and apply the
-   blueprint. It builds the API with `Dockerfile.render`; the container runs
-   `python -m backend.prepare_deployment` before starting Uvicorn on Render's
-   `PORT`.
+1. In Render, choose **New → Blueprint**, connect the GitHub repository, and
+   apply the blueprint. It uses the Free web service plan and builds the API
+   with `Dockerfile.render`.
 2. Enter a new `GEMINI_API_KEY` when prompted. Keep the key only in Render's
    environment settings, never in the frontend or Git.
-3. The blueprint configures a single `2 CPU / 4 GB` web instance and a 5 GB
-   persistent disk at `/data`. A paid Render plan is required for a persistent
-   disk. Keep one instance: SQLite, ChromaDB, and conversation memory are local
-   to it.
-4. Wait for the first deployment to finish. First startup imports the dataset
-   and downloads/builds the policy embedding model; check Render logs if it is
-   still initializing. Copy the service URL, for example
+3. Wait for the first deployment to finish. The image build imports the CSVs
+   into a seeded SQLite database. At runtime, the app copies this database to
+   `/tmp` and uses lightweight keyword policy lookup instead of ChromaDB and
+   Sentence Transformers. Copy the service URL, for example
    `https://orderops-api.onrender.com`.
 
 The backend health check is `https://YOUR-RENDER-SERVICE.onrender.com/health`.
-The generated API docs are available at `/docs`.
+The generated API docs are available at `/docs`. Render Free services sleep
+after 15 minutes without traffic, so the first request after a sleep can take
+about a minute while the service starts. Local changes, including demo support
+tickets in `/tmp/olist.db`, are ephemeral and can disappear when Render restarts
+the service. The baked-in sample order data is restored from the image each time.
+This plan is intended for a prototype, not continuous production availability.
 
 #### 2. Deploy the frontend to Netlify
 
@@ -297,8 +301,8 @@ Netlify origin (scheme included, no path), for example
 domain, add it to `CORS_ORIGINS` as a comma-separated origin. Save the settings
 and redeploy/restart the Render service.
 
-Then open the Netlify URL and test the dashboard, order search, policy page, and
-assistant. A useful sample order ID is
+Then open the Netlify URL and test the dashboard, order search, keyword-based
+policy page, and assistant. A useful sample order ID is
 `e481f51cbdc54678b7cc49136f2d6af7`. The backend health endpoint should return
 `{"status":"ok"}`. If browser requests fail, verify the Render `FRONTEND_URL`
 matches the Netlify origin exactly and that Netlify's `VITE_API_URL` has no
@@ -432,6 +436,7 @@ Important settings include:
 - `LONG_DELIVERY_DAYS`
 - `AGENT_RECURSION_LIMIT`
 - `LOG_LEVEL`
+- `POLICY_RETRIEVER` (`chroma` locally or `keyword` for the Render Free image)
 
 ## Testing
 

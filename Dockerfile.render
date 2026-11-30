@@ -1,27 +1,37 @@
+FROM python:3.11-slim AS seed-builder
+
+ENV DATABASE_URL=sqlite:////build/olist.db \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
+WORKDIR /app
+COPY requirements-build.txt ./
+RUN pip install --no-cache-dir -r requirements-build.txt
+COPY backend/ ./backend/
+COPY dataset/ ./dataset/
+RUN mkdir -p /build /app/seed \
+    && python -m backend.database.import_data \
+    && cp /build/olist.db /app/seed/olist.db
+
 FROM python:3.11-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    DATABASE_URL=sqlite:////data/olist.db \
-    CHROMA_PATH=/data/chroma \
-    HF_HOME=/data/huggingface
+    DATABASE_URL=sqlite:////tmp/olist.db \
+    POLICY_RETRIEVER=keyword
 
 WORKDIR /app
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends gosu libgomp1 \
-    && rm -rf /var/lib/apt/lists/* \
-    && useradd --create-home --uid 10001 app \
-    && mkdir -p /data \
-    && chown app:app /data
+RUN useradd --create-home --uid 10001 app
 
-COPY requirements.txt ./
-RUN pip install --no-cache-dir -r requirements.txt
+COPY requirements-render.txt ./
+RUN pip install --no-cache-dir -r requirements-render.txt
 
 COPY backend/ ./backend/
-COPY dataset/ ./dataset/
 COPY knowledge_base/ ./knowledge_base/
+COPY --from=seed-builder /app/seed/olist.db ./seed/olist.db
 COPY backend/render-entrypoint.sh /usr/local/bin/render-entrypoint
 RUN chmod 755 /usr/local/bin/render-entrypoint
 
+USER app
 EXPOSE 8000
 ENTRYPOINT ["/usr/local/bin/render-entrypoint"]

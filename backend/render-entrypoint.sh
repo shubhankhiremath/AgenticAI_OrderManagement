@@ -1,5 +1,8 @@
 #!/bin/sh
 set -eu
 
-chown app:app /data
-exec gosu app sh -c 'python -m backend.prepare_deployment && exec uvicorn backend.main:app --host 0.0.0.0 --port "${PORT:-8000}"'
+if [ ! -f /tmp/olist.db ]; then
+    cp /app/seed/olist.db /tmp/olist.db
+fi
+
+exec uvicorn backend.main:app --host 0.0.0.0 --port "${PORT:-8000}"

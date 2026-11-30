@@ -1,5 +1,6 @@
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -28,6 +29,7 @@ class Settings(BaseSettings):
     # always appended.
     frontend_url: str = ""
     cors_origins: str = ""
+    policy_retriever: Literal["chroma", "keyword"] = "chroma"
 
     def cors_allow_origins(self) -> list[str]:
         defaults = {"http://localhost:5173", "http://127.0.0.1:5173"}

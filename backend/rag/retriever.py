@@ -1,7 +1,17 @@
-from backend.rag.ingest import retrieve_policies
-
+from backend.config import get_settings
 from langchain_core.tools import tool
 from pydantic import BaseModel, Field
+
+
+def retrieve_policies(query: str, k: int = 4, persist_path: str | None = None) -> list[dict]:
+    if get_settings().policy_retriever == "keyword":
+        from backend.rag.keyword import retrieve_policies as retrieve
+
+        return retrieve(query, k=k)
+
+    from backend.rag.ingest import retrieve_policies as retrieve
+
+    return retrieve(query, k=k, persist_path=persist_path)
 
 
 class PolicyQuery(BaseModel):
