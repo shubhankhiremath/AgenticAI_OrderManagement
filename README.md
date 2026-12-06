@@ -23,9 +23,13 @@ Project_order_managment/
 ├── .env.example
 ├── .gitignore
 ├── Agentic_Order_Management.ipynb
+├── .python-version
+├── pyproject.toml
 ├── README.md
 ├── pytest.ini
 ├── requirements.txt
+├── requirements-full.txt
+├── vercel.json
 ├── backend/
 │   ├── __init__.py
 │   ├── config.py
@@ -249,6 +253,39 @@ The project uses the following stack:
 
 ## Setup and run
 
+### Vercel backend deployment
+
+Vercel is configured through `pyproject.toml` and `vercel.json`. The build
+script imports the checked-in Olist CSV files into a SQLite seed database and
+bundles it with the Python function. At runtime, the function copies that seed
+to `/tmp`, which is writable but ephemeral. Render's Docker deployment uses a
+separate lightweight dependency file; local/Compose deployment uses
+`requirements-full.txt`.
+
+In the Vercel project settings:
+
+- Set the **Root Directory** to the repository root.
+- Use the Python framework preset and leave the dashboard's Build Command
+  override blank. The checked-in `vercel.json` runs
+  `python -m backend.vercel_build`.
+- Set `GEMINI_API_KEY` as an environment variable for Production (and Preview
+  if you use it). Do not set it in Netlify or commit it.
+- If setting `DATABASE_URL` manually, use `sqlite:////tmp/olist.db`. Otherwise,
+  the app selects that path automatically in Vercel.
+- Set `FRONTEND_URL` to the exact Netlify site origin, such as
+  `https://your-site.netlify.app`.
+
+After changing the code or project environment variables, redeploy from the
+latest commit. Test `https://YOUR-VERCEL-DOMAIN/health` first; it should return
+`{"status":"ok"}`. Then test `/api/dashboard`. The seed order data is restored
+on each cold start, but created support tickets and chat history may disappear
+when the serverless function restarts.
+
+Vercel function logs are available in the deployment's **Logs** tab. If
+`/health` still returns `FUNCTION_INVOCATION_FAILED`, inspect the runtime error
+there; CORS and the Netlify frontend URL cannot fix a function that fails to
+start.
+
 ### Deploy API on Render and frontend on Netlify
 
 Commit and push the project to GitHub first. This repository includes
@@ -375,7 +412,7 @@ source .venv/bin/activate
 ### 2. Install Python dependencies
 
 ```bash
-pip install -r requirements.txt
+pip install -r requirements-full.txt
 ```
 
 ### 3. Configure environment variables

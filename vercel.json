@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "python -m backend.vercel_build",
+  "functions": {
+    "backend/main.py": {
+      "includeFiles": "data/olist.db",
+      "excludeFiles": "{dataset/**,tests/**,frontend/**,**/*.csv,**/*.ipynb,_build_notebook.py}"
+    }
+  }
+}

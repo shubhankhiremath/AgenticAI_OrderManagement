@@ -1,4 +1,5 @@
 from functools import lru_cache
+import os
 from pathlib import Path
 from typing import Literal
 
@@ -16,7 +17,11 @@ class Settings(BaseSettings):
 
     gemini_api_key: str = ""
     gemini_model: str = "gemini-2.5-flash"
-    database_url: str = f"sqlite:///{(PROJECT_ROOT / 'data' / 'olist.db').as_posix()}"
+    database_url: str = (
+        "sqlite:////tmp/olist.db"
+        if os.getenv("VERCEL") == "1"
+        else f"sqlite:///{(PROJECT_ROOT / 'data' / 'olist.db').as_posix()}"
+    )
     chroma_path: str = str(PROJECT_ROOT / "data" / "chroma")
     dataset_dir: str = str(PROJECT_ROOT / "dataset")
     knowledge_base_dir: str = str(PROJECT_ROOT / "knowledge_base")
@@ -29,7 +34,9 @@ class Settings(BaseSettings):
     # always appended.
     frontend_url: str = ""
     cors_origins: str = ""
-    policy_retriever: Literal["chroma", "keyword"] = "chroma"
+    policy_retriever: Literal["chroma", "keyword"] = (
+        "keyword" if os.getenv("VERCEL") == "1" else "chroma"
+    )
 
     def cors_allow_origins(self) -> list[str]:
         defaults = {"http://localhost:5173", "http://127.0.0.1:5173"}

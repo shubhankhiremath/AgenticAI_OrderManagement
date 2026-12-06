@@ -90,7 +90,7 @@ missing = [m for m in REQUIRED if importlib.util.find_spec(m) is None]
 if missing:
     print(f"[bootstrap] Missing: {missing}. Installing via {PY} -m pip ...")
     rc = subprocess.call(
-        [PY, "-m", "pip", "install", "-r", str(ROOT / "requirements.txt"), "--quiet"],
+        [PY, "-m", "pip", "install", "-r", str(ROOT / "requirements-full.txt"), "--quiet"],
         stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT,
     )
     still = [m for m in REQUIRED if importlib.util.find_spec(m) is None]

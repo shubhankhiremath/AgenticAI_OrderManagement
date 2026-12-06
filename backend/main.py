@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 
 from fastapi import FastAPI, Request
@@ -5,9 +6,15 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from backend.api.routes import router
 from backend.config import get_settings
 from backend.logging_setup import configure_logging, get_logger
+
+if os.getenv("VERCEL") == "1":
+    from backend.vercel_runtime import prepare_serverless_database
+
+    prepare_serverless_database()
+
+from backend.api.routes import router
 
 configure_logging()
 logger = get_logger("app")
@@ -34,6 +41,12 @@ def health():
 
 _frontend_dist = Path(__file__).resolve().parents[1] / "frontend" / "dist"
 _frontend_assets = _frontend_dist / "assets"
+if not _frontend_dist.is_dir():
+
+    @app.get("/", include_in_schema=False)
+    def api_root():
+        return {"service": "OrderOps AI API", "status": "ok", "health": "/health"}
+
 if _frontend_assets.is_dir():
     app.mount("/assets", StaticFiles(directory=_frontend_assets), name="assets")
 

@@ -23,8 +23,8 @@ RUN apt-get update \
     && mkdir -p /data \
     && chown app:app /data
 
-COPY requirements.txt ./
-RUN pip install --no-cache-dir -r requirements.txt
+COPY requirements-full.txt ./
+RUN pip install --no-cache-dir -r requirements-full.txt
 
 COPY backend/ ./backend/
 COPY dataset/ ./dataset/
