@@ -169,8 +169,8 @@ export default function AssistantPage() {
   }
 
   return (
-    <div className="grid grid-cols-1 xl:grid-cols-[300px_1fr] gap-6 h-[calc(100vh-7rem)] min-h-[640px]">
-      <aside className="card p-5 space-y-5 h-fit xl:h-full xl:overflow-auto">
+    <div className="grid grid-cols-1 gap-4 xl:grid-cols-[300px_1fr] xl:gap-6 xl:h-[calc(100vh-7rem)] xl:min-h-[640px]">
+      <aside className="card order-2 h-fit space-y-5 p-4 sm:p-5 xl:order-1 xl:h-full xl:overflow-auto">
         <div>
           <div className="text-xs font-semibold uppercase tracking-wider text-brand-600">
             AI Assistant
@@ -214,36 +214,57 @@ export default function AssistantPage() {
         </div>
       </aside>
 
-      <section className="card flex flex-col overflow-hidden">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
-          <div className="flex items-center gap-3">
+      <section className="card order-1 flex h-[calc(100dvh-9rem)] min-h-[420px] flex-col overflow-hidden xl:order-2 xl:h-full xl:min-h-0">
+        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-100 px-3 py-3 sm:px-5 sm:py-4">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <AssistantIcon />
-            <div>
-              <div className="font-semibold text-slate-900">OrderOps AI Assistant</div>
-              <div className="text-xs text-slate-500">
+            <div className="min-w-0">
+              <div className="truncate text-sm font-semibold text-slate-900 sm:text-base">OrderOps AI Assistant</div>
+              <div className="hidden text-xs text-slate-500 sm:block">
                 Powered by Gemini · LangGraph · Tools = facts
               </div>
             </div>
           </div>
-          <button className="btn-secondary text-xs" onClick={resetSession} disabled={loading}>
-            New session
+          <button
+            className="btn-secondary min-h-10 shrink-0 !px-2.5 text-xs sm:!px-4"
+            onClick={resetSession}
+            disabled={loading}
+          >
+            <span className="sm:hidden">New</span>
+            <span className="hidden sm:inline">New session</span>
           </button>
         </div>
 
-        <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 py-5 sm:px-6 space-y-6">
+        <div
+          ref={scrollRef}
+          className="min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain px-3 py-4 sm:px-6 sm:py-5"
+        >
           {messages.length === 0 ? (
-            <div className="grid place-items-center h-full text-center px-4">
-              <div>
+            <div className="grid min-h-full place-items-center px-2 text-center sm:px-4">
+              <div className="w-full max-w-xl">
                 <div className="mx-auto grid h-14 w-14 place-items-center rounded-3xl bg-brand-50 text-brand-700">
                   <SparkleIcon className="h-7 w-7" />
                 </div>
-                <h2 className="mt-4 text-xl font-bold text-slate-900">
+                <h2 className="mt-3 text-lg font-bold text-slate-900 sm:mt-4 sm:text-xl">
                   Start a conversation
                 </h2>
                 <p className="mt-2 text-sm text-slate-600 max-w-md mx-auto">
                   Try checking an order status, asking about a delay, or inquiring about returns /
                   refunds / cancellations under the demo policy library.
                 </p>
+                <div className="mt-4 grid gap-2 sm:grid-cols-2">
+                  {CHAT_EXAMPLES.slice(0, 3).map((example) => (
+                    <button
+                      key={example}
+                      type="button"
+                      onClick={() => send(example)}
+                      disabled={loading}
+                      className="min-h-11 rounded-xl border border-slate-200 bg-white px-3 py-2 text-left text-xs text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-60"
+                    >
+                      {example}
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
           ) : (
@@ -297,7 +318,7 @@ export default function AssistantPage() {
         {error && messages.length > 0 ? null : null}
 
         <form
-          className="px-4 sm:px-6 py-4 border-t border-slate-100"
+          className="shrink-0 border-t border-slate-100 px-3 py-3 sm:px-6 sm:py-4"
           onSubmit={(e) => {
             e.preventDefault();
             void send();
@@ -316,12 +337,13 @@ export default function AssistantPage() {
                 }
               }}
               placeholder="Ask about an order, a delay, returns, refunds, cancellation SLAs…"
-              className="flex-1 resize-none border-0 bg-transparent px-2 py-2 text-sm focus:ring-0 focus:outline-none placeholder:text-slate-400"
+              aria-label="Message the assistant"
+              className="min-w-0 flex-1 resize-none border-0 bg-transparent px-2 py-2 text-sm focus:ring-0 focus:outline-none placeholder:text-slate-400"
               style={{ minHeight: "44px", maxHeight: "160px" }}
             />
             <button
               type="submit"
-              className="btn-primary shrink-0"
+              className="btn-primary min-h-11 shrink-0 !px-3 sm:!px-4"
               disabled={loading || !input.trim()}
               aria-label="Send"
             >
@@ -329,9 +351,9 @@ export default function AssistantPage() {
               <span className="hidden sm:inline">Send</span>
             </button>
           </div>
-          <div className="mt-2 text-[11px] text-slate-500 flex items-center justify-between">
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[11px] text-slate-500">
             <span>Enter to send · Shift+Enter for newline</span>
-            {error ? <span className="text-rose-600">{error}</span> : null}
+            {error ? <span className="max-w-full break-words text-rose-600">{error}</span> : null}
           </div>
         </form>
       </section>
