@@ -255,12 +255,13 @@ The project uses the following stack:
 
 ### Vercel backend deployment
 
-Vercel is configured through `pyproject.toml` and `vercel.json`. The build
-script imports the checked-in Olist CSV files into a SQLite seed database and
-bundles it with the Python function. At runtime, the function copies that seed
-to `/tmp`, which is writable but ephemeral. Render's Docker deployment uses a
-separate lightweight dependency file; local/Compose deployment uses
-`requirements-full.txt`.
+Vercel installs its dependencies from the `[project].dependencies` list in
+`pyproject.toml`; keep this list in sync with the runtime dependencies in
+`requirements.txt`. The build script imports the checked-in Olist CSV files
+into a SQLite seed database and bundles it with the Python function. At runtime,
+the function copies that seed to `/tmp`, which is writable but ephemeral.
+Render's Docker deployment uses a separate lightweight dependency file;
+local/Compose deployment uses `requirements-full.txt`.
 
 In the Vercel project settings:
 
