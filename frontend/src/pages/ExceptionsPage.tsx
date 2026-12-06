@@ -157,15 +157,15 @@ export default function ExceptionsPage() {
         </div>
       </div>
 
-      <section className="card p-5 grid gap-5 lg:grid-cols-[1fr_auto]">
+      <section className="card p-5 grid items-start gap-5 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
         <form
           onSubmit={(e) => {
             e.preventDefault();
             void evaluate([input], true);
           }}
-          className="grid md:grid-cols-[1fr_auto] gap-3"
+          className="grid items-start gap-3 md:grid-cols-[minmax(0,1fr)_auto]"
         >
-          <label className="relative block">
+          <label className="relative block min-w-0">
             <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400">
               <SearchIcon />
             </span>
@@ -179,7 +179,11 @@ export default function ExceptionsPage() {
               required
             />
           </label>
-          <button type="submit" className="btn-primary" disabled={loading || !input.trim()}>
+          <button
+            type="submit"
+            className="btn-primary h-fit self-start whitespace-nowrap"
+            disabled={loading || !input.trim()}
+          >
             {loading ? "Analyzing…" : "Analyze order"}
           </button>
         </form>
