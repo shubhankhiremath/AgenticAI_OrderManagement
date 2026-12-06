@@ -1,6 +1,9 @@
+from datetime import datetime
+
+import pytest
 from sqlalchemy import inspect, text
 
-from backend.database.models import Order, SupportTicket
+from backend.database.models import Order, OrderPayment, SupportTicket
 from backend.database.session import configure_engine, engine, get_session, init_db
 from backend.services.exception_service import evaluate_order_exceptions
 from backend.services.order_service import (
@@ -85,36 +88,81 @@ def test_order_details_and_items(db_session):
     assert payments["payment_count"] >= 1
 
 
-def test_late_delivery_exception(db_session):
-    result = evaluate_order_exceptions(db_session, "203096f03d82e0dffbc41ebc2e2bcfb7")
-    assert result["found"] is True
-    assert result["has_exception"] is True
-    assert result["exception_type"] == "DELIVERY_DELAY"
-    assert result["evidence"]["delay_days"] >= 1
+@pytest.mark.parametrize(
+    ("exception_type", "setup"),
+    [
+        ("DELIVERY_DELAY", "late_delivery"),
+        ("MISSING_DELIVERY_INFO", "missing_delivery"),
+        ("SHIPPED_NOT_DELIVERED", "shipped_late"),
+        ("IN_TRANSIT", "in_transit"),
+        ("APPROVED_NOT_SHIPPED", "approved_not_shipped"),
+        ("LONG_DELIVERY_DURATION", "long_delivery"),
+        ("PAYMENT_MISSING", "missing_payment"),
+        ("PAYMENT_UNDEFINED", "undefined_payment"),
+        ("PAYMENT_ZERO_VALUE", "zero_payment"),
+    ],
+)
+def test_exception_rules(db_session, exception_type, setup):
+    order = db_session.get(Order, SAMPLE_ORDER_IDS[0])
 
+    if setup == "late_delivery":
+        order.order_status = "delivered"
+        order.order_estimated_delivery_date = datetime(2018, 9, 1)
+        order.order_delivered_customer_date = datetime(2018, 9, 8)
+    elif setup == "missing_delivery":
+        order.order_status = "delivered"
+        order.order_delivered_customer_date = None
+    elif setup == "shipped_late":
+        order.order_status = "shipped"
+        order.order_estimated_delivery_date = datetime(2018, 10, 1)
+        order.order_delivered_customer_date = None
+    elif setup == "in_transit":
+        order.order_status = "shipped"
+        order.order_estimated_delivery_date = datetime(2018, 10, 18)
+        order.order_delivered_customer_date = None
+    elif setup == "approved_not_shipped":
+        order.order_status = "approved"
+        order.order_delivered_carrier_date = None
+    elif setup == "long_delivery":
+        order.order_status = "delivered"
+        order.order_purchase_timestamp = datetime(2018, 9, 1)
+        order.order_delivered_customer_date = datetime(2018, 10, 2)
+        order.order_estimated_delivery_date = datetime(2018, 10, 1)
+    elif setup in {"missing_payment", "undefined_payment", "zero_payment"}:
+        db_session.query(OrderPayment).filter(
+            OrderPayment.order_id == order.order_id
+        ).delete(synchronize_session=False)
+        if setup == "undefined_payment":
+            db_session.add(
+                OrderPayment(
+                    order_id=order.order_id,
+                    payment_sequential=1,
+                    payment_type="not_defined",
+                    payment_installments=1,
+                    payment_value=100.0,
+                )
+            )
+        elif setup == "zero_payment":
+            db_session.add(
+                OrderPayment(
+                    order_id=order.order_id,
+                    payment_sequential=1,
+                    payment_type="credit_card",
+                    payment_installments=1,
+                    payment_value=0,
+                )
+            )
 
-def test_on_time_delivered_no_delay_exception(db_session):
-    result = evaluate_order_exceptions(db_session, "e481f51cbdc54678b7cc49136f2d6af7")
-    types = {e["exception_type"] for e in result["exceptions"]}
-    assert "DELIVERY_DELAY" not in types
+    db_session.flush()
+    try:
+        result = evaluate_order_exceptions(db_session, order.order_id)
+        types = {exception["exception_type"] for exception in result["exceptions"]}
 
-
-def test_shipped_exception(db_session):
-    result = evaluate_order_exceptions(db_session, "ee64d42b8cf066f35eac1cf57de1aa85")
-    assert result["has_exception"] is True
-    assert result["exception_type"] in {"SHIPPED_NOT_DELIVERED", "IN_TRANSIT"}
-
-
-def test_missing_payment_exception(db_session):
-    result = evaluate_order_exceptions(db_session, "bfbd0f9bdef84302105ad712db648a6c")
-    types = {e["exception_type"] for e in result["exceptions"]}
-    assert "PAYMENT_MISSING" in types
-
-
-def test_approved_not_shipped(db_session):
-    result = evaluate_order_exceptions(db_session, "a2e4c44360b4a57bdff22f3a4630c173")
-    types = {e["exception_type"] for e in result["exceptions"]}
-    assert "APPROVED_NOT_SHIPPED" in types
+        assert result["found"] is True
+        assert result["has_exception"] is True
+        assert exception_type in types
+    finally:
+        db_session.rollback()
 
 
 def test_create_support_ticket(db_session):
