@@ -10,11 +10,11 @@
 ## Preview
 
 ### Operational Dashboard
-![OrderOps Dashboard](<img width="1917" height="831" alt="image" src="https://github.com/user-attachments/assets/6b771bec-447b-4490-b17f-64b9aac8f5f4" />) 
+(<img width="1917" height="831" alt="image" src="https://github.com/user-attachments/assets/6b771bec-447b-4490-b17f-64b9aac8f5f4" />) 
 
 
 ### AI Order Assistant
-![OrderOps AI Assistant](<img width="1917" height="845" alt="image" src="https://github.com/user-attachments/assets/62d6a9c2-7972-4fdd-9525-807b76046576" />
+(<img width="1917" height="845" alt="image" src="https://github.com/user-attachments/assets/62d6a9c2-7972-4fdd-9525-807b76046576" />
 )
 
 
