@@ -4,7 +4,7 @@
 
 [![Live Demo](https://shields.io)](https://agenticordermanagment.netlify.app/)
 
-**Live Demo:** [orderops-ai.vercel.app](https://agenticordermanagment.netlify.app/))
+**Live Demo:** [orderops-ai.vercel.app](https://agenticordermanagment.netlify.app/)
 
 
 OrderOps AI is an end-to-end demo project for exploring e-commerce order operations with AI. It combines a FastAPI backend, a React dashboard, a SQLite database loaded from Olist CSV files, a LangGraph-based agent, and a ChromaDB policy retrieval layer.
