@@ -7,6 +7,19 @@
 **Live Demo:** [orderops-ai.vercel.app](https://agenticordermanagment.netlify.app/)
 
 
+## Preview
+
+### Operational Dashboard
+![OrderOps Dashboard](<img width="1917" height="831" alt="image" src="https://github.com/user-attachments/assets/6b771bec-447b-4490-b17f-64b9aac8f5f4" />) 
+
+
+### AI Order Assistant
+![OrderOps AI Assistant](<img width="1917" height="845" alt="image" src="https://github.com/user-attachments/assets/62d6a9c2-7972-4fdd-9525-807b76046576" />
+)
+
+
+
+
 OrderOps AI is an end-to-end demo project for exploring e-commerce order operations with AI. It combines a FastAPI backend, a React dashboard, a SQLite database loaded from Olist CSV files, a LangGraph-based agent, and a ChromaDB policy retrieval layer.
 
 The app is designed to answer order-related questions, inspect order status and delivery timelines, evaluate demo exceptions, and create simulated support tickets using real order data plus synthetic policy documents.
